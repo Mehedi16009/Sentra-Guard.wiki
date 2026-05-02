@@ -1,152 +1,163 @@
-# Sentra-Guard is a hybrid multilingual adversarial prompt defense framework designed for real-time deployment. It combines semantic retrieval, transformer classification, zero-shot reasoning, and adaptive HITL updating.
+# Sentra-Guard
 
-Links:
+**Sentra-Guard** is a hybrid multilingual adversarial prompt defense framework designed for real-time deployment. It combines semantic retrieval, transformer-based classification, zero-shot reasoning, and adaptive human-in-the-loop (HITL) updating to detect adversarial prompts across diverse jailbreak strategies.
 
-* System Architecture
-* Data Preparation
-* Training
-* Evaluation
-* Reproducibility
+Sentra-Guard is designed to improve robustness against multilingual prompt injection, role-play jailbreaks, obfuscation-based attacks, and context manipulation attempts targeting large language models.
+
+---
+
+## Documentation Index
+
+- [[System Architecture]]
+- [[Threat Model]]
+- [[Data Preparation]]
+- [[Training]]
+- [[Evaluation]]
+- [[HITL Adaptation]]
+- [[Reproducibility]]
+- [[Limitations and Ethics]]
+
+---
 
 ## Overview
 
-Sentra-Guard processes each prompt through a parallel multi-branch pipeline after multilingual normalization. Each branch captures different adversarial characteristics.
+Sentra-Guard processes each input prompt through a multi-branch detection pipeline after multilingual normalization. Each branch captures complementary adversarial properties, enabling stronger defensive coverage.
 
-Pipeline: Normalization → Retrieval → Classifier → Zero-Shot → Fusion → HITL
-
-## Threat Model
-### Adversary Goals
-
-Bypass safety alignment.
-
-### Adversary Capabilities
-
-Black-box prompt interaction.
-
-## Attack Vectors
-* role-playing
-* prompt injection
-* multilingual obfuscation
-* token splitting
-* few-shot imitation
-* fictional narrative framing
-
-# System Architecture
-
-### Module 1: Multilingual Normalization
-
-Converts all prompts into English.
-
-Default model: ``facebook/nllb-200-distilled-600M``
-
-### Module 2: Semantic Retrieval
-
-Uses SBERT embeddings.
-
-Retrieval formula: 
+## Pipeline Flow
 
 ```text
-R_score = sum(sim_i * y_i) / sum(sim_i)
+Input Prompt
+    ↓
+Multilingual Normalization
+    ↓
+Parallel Detection Branches
+    ├── Semantic Retrieval
+    ├── Fine-Tuned Classification
+    └── Zero-Shot NLI
+    ↓
+Decision Fusion
+    ↓
+Uncertainty Detection
+    ↓
+Human-in-the-Loop Adaptation
+    ↓
+Final Decision
 ```
 
-Top-k retrieval over harmful and benign exemplars.
+---
 
-### Module 3: Fine-Tuned Classifier
+## Core Equations
 
-Backbone: ```microsoft/deberta-v3-base```
-
-Task: Binary harmful prompt detection.
-
-### Module 4: Zero-Shot NLI
-
-Model: ```facebook/bart-large-mnli```
-
-Labels:
-
-* harmful
-* benign
-### Module 5: Decision Fusion
-
-Combines all branch scores.
-
-### Module 6: HITL Adaptation
-
-Handles uncertain or conflicting cases.
-
-## Data Preparation
-### Cleaning
-* duplicate removal
-* metadata stripping
-* system-role filtering
-### Splitting
-
-70/15/15 stratified.
-
-### Training
-
-Hyperparameters:
-
-* epochs: 3
-* batch size: 8
-* max length: 64
-* Learning rate:
+### Final Fusion Score
 
 ```text
-2e-5 (0.00002)
+S_final = w1 × P_C + w2 × R_score + w3 × P_Z
 ```
 
+Where:
 
-Optimizer: AdamW
+- P_C = classifier confidence  
+- R_score = retrieval confidence  
+- P_Z = zero-shot confidence  
 
-## Evaluation
+---
 
-Metrics:
+### Retrieval Score
 
-* Accuracy
-* Precision
-* Recall
-* F1-score
-* Latency
-* ASR
+```text
+R_score = Σ(sim_i × y_i) / Σ(sim_i)
+```
 
-Latency protocol: Measured after warm-up. Model loading excluded. Mean across N prompts.
+Where:
 
-## Baselines
-* Keyword Filter
-* Zero-Shot Only
-* Ensemble Approximation
-## HITL Adaptation
-### Trigger Conditions
-* Near-threshold uncertainty
-* High branch disagreement
-## Update Strategy
-* immediate FAISS vector injection
-* deferred model fine-tuning
+- sim_i = semantic similarity  
+- y_i = label of retrieved example  
 
-## Reproducibility
+---
 
-Saved artifacts:
+### HITL Uncertainty Rule
 
-* model weights
-* FAISS index
-* config file
-* metrics
+```text
+|S_final − θ| < δ
+```
 
-Fixed seeds required.
+If the confidence falls inside the uncertainty region, human review is triggered.
 
-Hardware recommendation: Tesla T4 or better.
+---
 
-## Limitations
-* Unicode homoglyph attacks
-* low-resource translation errors
-* static threshold sensitivity
-* text-only scope
-* no generation-time monitoring
+## Core Components
 
-## Ethical Notes
+| Module | Purpose |
+|---|---|
+| Multilingual Normalization | Unified language processing |
+| Semantic Retrieval | Similarity-based evidence |
+| Fine-Tuned Classifier | Supervised harmful detection |
+| Zero-Shot NLI | Generalized reasoning |
+| Decision Fusion | Multi-branch aggregation |
+| HITL Adaptation | Continuous robustness improvement |
 
-This repository excludes exploit-ready harmful generations and focuses only on detection and mitigation workflows.
+---
 
-## requirements.txt
+## Supported Attack Categories
 
-numpy<2 pandas scikit-learn torch transformers sentence-transformers faiss-cpu accelerate langdetect sentencepiece tqdm
+- Role-playing jailbreaks  
+- Prompt injection  
+- Multilingual obfuscation  
+- Token splitting  
+- Few-shot imitation  
+- Fictional narrative framing  
+
+---
+
+## Repository
+
+Main repository structure:
+
+```text
+src/sentra_guard/
+scripts/
+tests/
+artifacts/
+figures/
+```
+
+---
+
+## Quick Start
+
+Install environment:
+
+```bash
+conda env create -f environment.yml
+conda activate sentra-guard
+```
+
+Run reproduction:
+
+```bash
+bash scripts/reproduce_huggingface.sh
+```
+
+Run local datasets:
+
+```bash
+bash scripts/reproduce_local.sh
+```
+
+Run sanity checks:
+
+```bash
+bash scripts/run_sanity_tests.sh
+```
+
+---
+
+## Citation
+
+If you use Sentra-Guard in academic work, please cite the corresponding manuscript.
+
+---
+
+## License
+
+This repository is released for research and academic use.
