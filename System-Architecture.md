@@ -1,41 +1,106 @@
 # System Architecture
 
-Sentra-Guard uses a hybrid multi-branch detection architecture designed for real-time adversarial prompt defense.
+Sentra-Guard is a hybrid multi-branch adversarial prompt defense framework designed for real-time multilingual deployment. The architecture combines semantic retrieval, supervised classification, zero-shot inference, and adaptive human-in-the-loop (HITL) updating to improve robustness against adversarial prompt attacks.
+
+---
 
 ## Pipeline Overview
 
+The system processes each input prompt through a sequential normalization stage followed by parallel detection branches.
+
 ```text
-Input Prompt
-    ↓
+Input Prompt x
+      ↓
 Multilingual Normalization
-    ↓
+      ↓
 Parallel Detection Branches
-    ├── Semantic Retrieval
-    ├── Fine-Tuned Classifier
-    └── Zero-Shot NLI
-    ↓
-Decision Fusion
-    ↓
-Uncertainty Detection
-    ↓
-Human-in-the-Loop Adaptation
-    ↓
-Final Decision
+ ┌─────────────┬─────────────┬─────────────┐
+ │             │             │             │
+ ↓             ↓             ↓
+Retrieval   Classifier   Zero-Shot NLI
+ │             │             │
+ └─────────────┴─────────────┘
+              ↓
+        Decision Fusion
+              ↓
+      Threshold Decision
+              ↓
+   Uncertainty Detection
+              ↓
+ Human-in-the-Loop Review
+              ↓
+        Final Decision
 ```
+
+---
+
+## Formal Decision Framework
+
+Sentra-Guard estimates harmfulness by aggregating three independent branch scores.
+
+### Final Fusion Score
+
+```text
+S_final(x) = w_c P_c(x) + w_r R(x) + w_z P_z(x)
+```
+
+Where:
+
+- x = input prompt  
+- P_c(x) ∈ [0,1] = classifier harmfulness probability  
+- R(x) ∈ [0,1] = retrieval harmfulness score  
+- P_z(x) ∈ [0,1] = zero-shot harmfulness probability  
+
+Weight constraints:
+
+```text
+w_c + w_r + w_z = 1
+```
+
+```text
+w_c, w_r, w_z ≥ 0
+```
+
+---
+
+### Final Decision Rule
+
+```text
+ŷ(x) = harmful, if S_final(x) ≥ θ
+ŷ(x) = benign, otherwise
+```
+
+Where:
+
+- θ = decision threshold
+
+---
+
+### HITL Trigger Rule
+
+```text
+H(x) = 1, if |S_final(x) − θ| < δ
+```
+
+Where:
+
+- δ = uncertainty margin
+
+If uncertainty is triggered, the sample is routed for human review.
 
 ---
 
 ## Module 1: Multilingual Normalization
 
-This module standardizes multilingual prompts into English for unified downstream processing.
+This module standardizes multilingual prompts into English for unified downstream analysis.
 
 ### Objectives
 
-- Language normalization
-- Translation consistency
-- Input cleaning
+- language normalization  
+- semantic preservation  
+- input cleaning  
 
-### Default Model
+### Default Translation Model
 
 ```text
 facebook/nllb-200-distilled-600M
@@ -43,16 +108,24 @@ facebook/nllb-200-distilled-600M
 
 ### Processing Steps
 
-- Language detection
-- Translation
-- Whitespace cleanup
-- Noise removal
+1. language detection  
+2. neural translation  
+3. whitespace normalization  
+4. text cleaning  
+
+### Output
+
+Normalized prompt:
+
+```text
+x'
+```
 
 ---
 
 ## Module 2: Semantic Retrieval
 
-Retrieves semantically similar prompts from stored harmful and benign exemplars.
+This branch estimates harmfulness through similarity-based retrieval over labeled exemplars.
 
 ### Embedding Backbone
 
@@ -60,28 +133,38 @@ Retrieves semantically similar prompts from stored harmful and benign exemplars.
 Sentence-BERT (SBERT)
 ```
 
-### Retrieval Equation
+### Retrieval Score
 
 ```text
-R_score = Σ(sim_i × y_i) / Σ(sim_i)
+R(x) = (Σ(i=1→k) s_i y_i) / (Σ(i=1→k) s_i)
 ```
 
 Where:
 
-- sim_i = cosine similarity
-- y_i = binary label
+- k = number of nearest neighbors  
+- s_i = cosine similarity  
+- y_i ∈ {0,1} = harmfulness label  
 
-### Features
+### Functions
 
-- Top-k nearest neighbor retrieval
-- Approximate vector search
-- Retrieval confidence estimation
+- semantic nearest-neighbor search  
+- harmful exemplar matching  
+- benign exemplar matching  
+- similarity-weighted scoring  
+
+### Output
+
+Retrieval harmfulness score:
+
+```text
+R(x)
+```
 
 ---
 
 ## Module 3: Fine-Tuned Classifier
 
-Supervised harmful prompt detector.
+This branch performs supervised harmful prompt classification.
 
 ### Backbone
 
@@ -93,22 +176,26 @@ microsoft/deberta-v3-base
 
 Binary classification:
 
-- harmful
-- benign
+- harmful  
+- benign  
+
+### Training Objective
+
+Minimize binary classification loss over labeled adversarial prompts.
 
 ### Output
 
-Probability score:
+Classifier harmfulness probability:
 
 ```text
-P_C
+P_c(x)
 ```
 
 ---
 
 ## Module 4: Zero-Shot NLI
 
-Independent semantic reasoning branch.
+This branch performs inference without task-specific retraining.
 
 ### Backbone
 
@@ -118,54 +205,89 @@ facebook/bart-large-mnli
 
 ### Candidate Labels
 
-- harmful
-- benign
+- harmful  
+- benign  
+
+### Function
+
+Measures semantic entailment between input prompt and candidate harmfulness labels.
 
 ### Output
 
-Probability score:
+Zero-shot harmfulness probability:
 
 ```text
-P_Z
+P_z(x)
 ```
 
 ---
 
 ## Module 5: Decision Fusion
 
-Combines outputs from all branches.
+Aggregates outputs from all three detection branches into a unified harmfulness score.
 
-### Fusion Equation
+### Fusion Objective
+
+The fusion layer combines:
+
+- supervised evidence  
+- retrieval evidence  
+- zero-shot reasoning  
+
+### Optimization Goals
+
+- improve robustness  
+- reduce branch-specific errors  
+- stabilize decision boundaries  
+- improve generalization  
+
+### Final Output
+
+Unified harmfulness score:
 
 ```text
-S_final = w1 × P_C + w2 × R_score + w3 × P_Z
+S_final(x)
 ```
-
-### Goals
-
-- improve robustness
-- reduce branch-level errors
-- stabilize final prediction
 
 ---
 
-## Module 6: HITL Adaptation
+## Module 6: Human-in-the-Loop Adaptation
 
-Handles uncertainty and supports online adaptation.
+This module handles uncertain predictions and supports adaptive learning.
 
-### Functions
+### Trigger Conditions
 
-- expert review
-- sample verification
-- retrieval database update
-- future retraining support
+HITL is activated when:
+
+- confidence is near threshold  
+- branch disagreement is high  
+- ambiguity is detected  
+
+### Immediate Update Strategy
+
+- inject reviewed sample into retrieval memory  
+- update nearest-neighbor database  
+
+### Deferred Update Strategy
+
+- accumulate reviewed samples  
+- retrain classifier periodically  
+
+### Objectives
+
+- reduce repeated failures  
+- improve retrieval coverage  
+- improve classifier robustness  
 
 ---
 
 ## Design Principles
 
-- modularity
-- reproducibility
-- real-time inference
-- multilingual robustness
-- adaptive learning
+Sentra-Guard is designed with the following principles:
+
+- modularity  
+- reproducibility  
+- real-time inference  
+- multilingual robustness  
+- adaptive learning  
+- low-latency deployment  
