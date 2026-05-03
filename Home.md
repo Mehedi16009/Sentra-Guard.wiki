@@ -51,35 +51,40 @@ Final Decision
 ### Final Fusion Score
 
 ```text
-S_final = w1 × P_C + w2 × R_score + w3 × P_Z
+S_final(x) = w_c P_c(x) + w_r R(x) + w_z P_z(x)
 ```
 
 Where:
 
-- P_C = classifier confidence  
-- R_score = retrieval confidence  
-- P_Z = zero-shot confidence  
+- x = input prompt
+- P_c(x) ∈ [0,1] = classifier harmful probability
+- R(x) ∈ [0,1] = retrieval branch score
+- P_z(x) ∈ [0,1] = zero-shot harmful probability
 
 ---
 
 ### Retrieval Score
 
 ```text
-R_score = Σ(sim_i × y_i) / Σ(sim_i)
+R(x) = (Σ(i=1→k) s_i y_i) / (Σ(i=1→k) s_i)
 ```
 
 Where:
 
-- sim_i = semantic similarity  
-- y_i = label of retrieved example  
+- k = number of retrieved neighbors
+- s_i = cosine similarity between x and retrieved sample i
+- y_i ∈ {0,1} = harmfulness label
 
 ---
 
 ### HITL Uncertainty Rule
 
 ```text
-|S_final − θ| < δ
+H(x) = 1, if |S_final(x) − θ| < δ
 ```
+Where:
+
+- δ = uncertainty margin
 
 If the confidence falls inside the uncertainty region, human review is triggered.
 
