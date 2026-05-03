@@ -15,7 +15,8 @@ Automated systems may require expert intervention.
 HITL activates when:
 
 ```text
-|S_final − θ| < δ
+H(x) = 1, if |S_final(x) − θ| < δ
+
 ```
 
 Where:
