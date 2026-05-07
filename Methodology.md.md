@@ -1,5 +1,3 @@
-# Wiki: Methodology
-
 This page provides the complete technical description of Sentra-Guard's architecture, including all formal equations, algorithmic logic, and module interactions. It is the manuscript-faithful technical reference for this repository.
 
 ---
