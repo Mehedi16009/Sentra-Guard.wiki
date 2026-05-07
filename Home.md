@@ -8,7 +8,7 @@ Sentra-Guard is designed to improve robustness against multilingual prompt injec
 
 ## Documentation Index
 
-- [[System Architecture]]
+- [[Methodology]]
 - [[Threat Model]]
 - [[Data Preparation]]
 - [[Training]]
