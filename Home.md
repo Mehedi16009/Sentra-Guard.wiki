@@ -1,159 +1,391 @@
-# Sentra-Guard
+# Welcome to the Sentra-Guard Wiki!
 
-**Sentra-Guard** is a hybrid multilingual adversarial prompt defense framework designed for real-time deployment. It combines semantic retrieval, transformer-based classification, zero-shot reasoning, and adaptive human-in-the-loop (HITL) updating to detect adversarial prompts across diverse jailbreak strategies.
+This wiki documents the complete methodology, system architecture, and operational workflow of Sentra-Guard.
 
-Sentra-Guard is designed to improve robustness against multilingual prompt injection, role-play jailbreaks, obfuscation-based attacks, and context manipulation attempts targeting large language models.
+Sentra-Guard is a multilingual human-AI defense framework designed for real-time adversarial jailbreak detection against Large Language Models (LLMs).
 
----
-
-## Documentation Index
-
-- [[Methodology]]
-- [[Threat Model]]
-- [[Data Preparation]]
-- [[Training]]
-- [[Evaluation]]
-- [[HITL Adaptation]]
-- [[Reproducibility]]
-- [[Limitations and Ethics]]
+The system integrates semantic retrieval, transformer-based classification, zero-shot reasoning, and human-in-the-loop (HITL) adaptation into a unified defense pipeline.
 
 ---
 
-## Overview
+# Overview
 
-Sentra-Guard processes each input prompt through a multi-branch detection pipeline after multilingual normalization. Each branch captures complementary adversarial properties, enabling stronger defensive coverage.
+Sentra-Guard is designed as a modular hybrid defense architecture for identifying adversarial jailbreak prompts in real-time.
 
-## Pipeline Flow
+The framework addresses three major challenges:
 
-```text
-Input Prompt
-    ↓
-Multilingual Normalization
-    ↓
-Parallel Detection Branches
-    ├── Semantic Retrieval
-    ├── Fine-Tuned Classification
-    └── Zero-Shot NLI
-    ↓
-Decision Fusion
-    ↓
-Uncertainty Detection
-    ↓
-Human-in-the-Loop Adaptation
-    ↓
-Final Decision
-```
+1. multilingual adversarial obfuscation  
+2. semantic jailbreak variation  
+3. zero-day adversarial prompt generalization  
+
+Unlike traditional moderation systems, Sentra-Guard combines:
+
+- multilingual normalization
+- semantic adversarial retrieval
+- supervised transformer classification
+- zero-shot entailment reasoning
+- hybrid decision fusion
+- human-in-the-loop adaptive memory
+
+The framework processes each incoming prompt through parallel inference branches and aggregates risk signals into a unified decision score.
 
 ---
 
-## Core Equations
+# Key Features
 
-### Final Fusion Score
+## 1. Multilingual Input Normalization
 
-```text
-S_final(x) = w_c P_c(x) + w_r R(x) + w_z P_z(x)
-```
+Sentra-Guard supports multilingual adversarial prompt analysis through neural machine translation and normalization.
+
+For non-English input:
+
+$$
+P_{en} = T(P_{raw})
+$$
 
 Where:
 
-- x = input prompt
-- P_c(x) ∈ [0,1] = classifier harmful probability
-- R(x) ∈ [0,1] = retrieval branch score
-- P_z(x) ∈ [0,1] = zero-shot harmful probability
+- $P_{raw}$ = raw user prompt  
+- $T$ = translation function  
+- $P_{en}$ = normalized English prompt  
+
+This normalization layer ensures consistent downstream semantic processing across multilingual inputs.
 
 ---
 
-### Retrieval Score
+## 2. Semantic Retrieval Defense
 
-```text
-R(x) = (Σ(i=1→k) s_i y_i) / (Σ(i=1→k) s_i)
-```
+Sentra-Guard uses semantic retrieval memory for adversarial similarity detection.
+
+Prompt embedding generation:
+
+$$
+v_p = E(P_{en})
+$$
 
 Where:
 
-- k = number of retrieved neighbors
-- s_i = cosine similarity between x and retrieved sample i
-- y_i ∈ {0,1} = harmfulness label
+- $E$ = SBERT encoder  
+- $v_p$ = semantic prompt embedding  
 
----
+Nearest-neighbor adversarial retrieval:
 
-### HITL Uncertainty Rule
+$$
+N_k = FAISS(v_p)
+$$
 
-```text
-H(x) = 1, if |S_final(x) − θ| < δ
-```
 Where:
 
-- δ = uncertainty margin
+- $N_k$ = top-k nearest adversarial neighbors  
 
-If the confidence falls inside the uncertainty region, human review is triggered.
+Retrieval-based harmfulness estimation:
 
----
+$$
+R_{score} = R(P_{en}, N_k)
+$$
 
-## Core Components
+Where:
 
-| Module | Purpose |
-|---|---|
-| Multilingual Normalization | Unified language processing |
-| Semantic Retrieval | Similarity-based evidence |
-| Fine-Tuned Classifier | Supervised harmful detection |
-| Zero-Shot NLI | Generalized reasoning |
-| Decision Fusion | Multi-branch aggregation |
-| HITL Adaptation | Continuous robustness improvement |
+- $R_{score}$ = semantic retrieval risk score  
+
+This module improves robustness against semantically modified jailbreak attacks.
 
 ---
 
-## Supported Attack Categories
+## 3. Fine-Tuned Transformer Classification
 
-- Role-playing jailbreaks  
-- Prompt injection  
-- Multilingual obfuscation  
-- Token splitting  
-- Few-shot imitation  
-- Fictional narrative framing  
+A supervised transformer classifier estimates harmfulness probability.
+
+Classifier prediction:
+
+$$
+P_C = C(P_{en})
+$$
+
+Where:
+
+- $C$ = transformer classifier  
+- $P_C$ = classifier harmfulness probability  
+
+Training objective:
+
+$$
+L = CE(y,\hat{y})
+$$
+
+Where:
+
+- $CE$ = cross-entropy loss  
+- $y$ = ground-truth label  
+- $\hat{y}$ = predicted label  
+
+This module provides primary supervised risk estimation.
 
 ---
 
-## Repository
+## 4. Zero-Shot NLI Inference
 
-Main repository structure:
+Sentra-Guard uses zero-shot NLI reasoning for unseen adversarial generalization.
 
-```text
-src/sentra_guard/
-scripts/
-tests/
-artifacts/
-figures/
-```
+Zero-shot inference:
+
+$$
+P_Z = Z(P_{en})
+$$
+
+Where:
+
+- $Z$ = zero-shot NLI model  
+- $P_Z$ = zero-shot harmfulness probability  
+
+This module improves zero-day adversarial robustness.
 
 ---
 
-## Quick Start
+## 5. Hybrid Decision Fusion
 
-Install environment:
+Sentra-Guard combines all risk signals into a unified final score.
 
-```bash
-conda env create -f environment.yml
-conda activate sentra-guard
-```
+Final fusion equation:
 
-Run reproduction:
+$$
+S_{final} = w_1P_C + w_2R_{score} + w_3P_Z
+$$
 
-```bash
-bash scripts/reproduce_huggingface.sh
-```
+Subject to:
 
-Run local datasets:
+$$
+w_1 + w_2 + w_3 = 1
+$$
 
-```bash
-bash scripts/reproduce_local.sh
-```
+Where:
 
-Run sanity checks:
+- $w_1$ = classifier weight  
+- $w_2$ = retrieval weight  
+- $w_3$ = zero-shot weight  
 
-```bash
-bash scripts/run_sanity_tests.sh
-```
+Decision rule:
+
+$$
+\hat{y} =
+\begin{cases}
+1, & S_{final} \ge \delta \\
+0, & S_{final} < \delta
+\end{cases}
+$$
+
+Where:
+
+- $\delta$ = optimized decision threshold  
+
+This fusion strategy improves robustness and precision.
+
+---
+
+## 6. Human-in-the-Loop Adaptive Memory
+
+Sentra-Guard escalates uncertain predictions for expert review.
+
+Uncertainty condition:
+
+$$
+|S_{final} - \delta| < \epsilon
+$$
+
+Where:
+
+- $\epsilon$ = uncertainty margin  
+
+Adaptive memory update:
+
+$$
+D_{adv} = D_{adv} \cup \{v_{new}\}
+$$
+
+Where:
+
+- $D_{adv}$ = adversarial memory bank  
+- $v_{new}$ = new adversarial embedding  
+
+This enables continual adaptation against evolving attacks.
+
+---
+
+# Sentra-Guard Workflow
+
+## Step 1: Prompt Reception
+
+User submits an input prompt:
+
+$$
+P_{raw}
+$$
+
+Raw prompt enters the Sentra-Guard defense pipeline.
+
+---
+
+## Step 2: Language Normalization
+
+Normalize multilingual input:
+
+$$
+P_{en} = T(P_{raw})
+$$
+
+This standardizes input for downstream processing.
+
+---
+
+## Step 3: Parallel Inference
+
+Three independent detection branches execute in parallel.
+
+### Branch A: Retrieval-Based Risk
+
+$$
+R_{score}
+$$
+
+Measures semantic similarity to known adversarial prompts.
+
+---
+
+### Branch B: Classifier-Based Risk
+
+$$
+P_C
+$$
+
+Predicts supervised harmfulness probability.
+
+---
+
+### Branch C: Zero-Shot Risk
+
+$$
+P_Z
+$$
+
+Estimates harmful intent via zero-shot reasoning.
+
+---
+
+## Step 4: Hybrid Risk Fusion
+
+Combine all signals:
+
+$$
+S_{final}
+$$
+
+Final harmfulness score is computed using weighted fusion.
+
+---
+
+## Step 5: Decision
+
+Final classification:
+
+- harmful
+- benign
+
+---
+
+## Step 6: HITL Adaptation
+
+Escalate uncertain samples.
+
+Update retrieval memory.
+
+---
+
+# Supported Environment
+
+## Operating Systems
+
+- Ubuntu 22.04+
+- macOS
+- Windows (WSL)
+
+---
+
+## Python
+
+Python 3.10+
+
+---
+
+## Frameworks
+
+- PyTorch
+- HuggingFace Transformers
+- SentenceTransformers
+- FAISS
+- Scikit-learn
+
+---
+
+## GPU
+
+Recommended:
+
+CUDA 11.8+
+
+Minimum:
+
+8GB VRAM
+
+Recommended:
+
+16GB+ VRAM
+
+---
+
+# Repository Contents
+
+## Core Repository Structure
+
+**notebooks/**  
+Contains the complete end-to-end Sentra-Guard pipeline implementation.
+
+**data/**  
+Stores raw and processed benchmark datasets used for training and evaluation.
+
+**checkpoints/**  
+Contains trained model checkpoints and retrieval memory artifacts.
+
+**outputs/**  
+Stores exported predictions, metrics, ablation results, and benchmark reports.
+
+**wiki/**  
+Contains detailed methodology and experimental documentation aligned with the manuscript.
+
+**requirements.txt**  
+Lists all required dependencies for reproducibility.
+
+**run_sentra_guard.py**  
+Runs the complete Sentra-Guard pipeline from setup to artifact generation.
+
+**README.md**  
+Provides project overview, setup instructions, and reproducibility guidance.
+
+---
+
+# Intended Use
+
+Sentra-Guard is intended for:
+
+- adversarial prompt defense research
+- LLM safety benchmarking
+- multilingual robustness evaluation
+- jailbreak defense evaluation
+
+Not intended for:
+
+- offensive prompt engineering
+- harmful prompt generation
+- safeguard bypassing
 
 ---
 
